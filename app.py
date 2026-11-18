@@ -54,6 +54,10 @@ def week_key_for(monday):
     return f'{iso_year}-W{iso_week:02d}'
 
 
+def obfuscate_name(name: str) -> str:
+    return ' '.join(f'{part[0]}***' for part in name.split())
+
+
 def competition_ranks(standings):
     total_counts = {}
     for entry in standings:
@@ -193,6 +197,7 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
+    app.jinja_env.filters['obfuscate_name'] = obfuscate_name
     db.init_app(app)
     CSRFProtect(app)
     login_manager.init_app(app)

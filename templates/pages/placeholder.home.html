@@ -53,7 +53,7 @@
       <ol class="standings-list">
         {% for entry in standings %}
           <li class="standings-row {% if current_user.is_authenticated and entry.user_id == current_user.id %}is-you{% endif %}">
-            <span class="player-cell"><span class="rank-number">{% if entry.user_id in tied_user_ids %}T{{ rank_by_user[entry.user_id] }}{% else %}{{ '%02d'|format(rank_by_user[entry.user_id]) }}{% endif %}</span><span class="player-name">{{ entry.user.name }}{% if current_user.is_authenticated and entry.user_id == current_user.id %}<span class="you-tag">YOU</span>{% endif %}{% set win_count = draw_wins.get(entry.user.email|lower, 0) %}{% if win_count %}<span class="draw-wins" title="Weekly random draw winner {{ win_count }} {{ 'time' if win_count == 1 else 'times' }}" aria-label="Weekly random draw winner {{ win_count }} {{ 'time' if win_count == 1 else 'times' }}">👑 ×{{ win_count }}</span>{% endif %}</span></span>
+            <span class="player-cell"><span class="rank-number">{% if entry.user_id in tied_user_ids %}T{{ rank_by_user[entry.user_id] }}{% else %}{{ '%02d'|format(rank_by_user[entry.user_id]) }}{% endif %}</span><span class="player-name">{{ entry.user.name if current_user.is_authenticated else entry.user.name|obfuscate_name }}{% if current_user.is_authenticated and entry.user_id == current_user.id %}<span class="you-tag">YOU</span>{% endif %}{% set win_count = draw_wins.get(entry.user.email|lower, 0) %}{% if win_count %}<span class="draw-wins" title="Weekly random draw winner {{ win_count }} {{ 'time' if win_count == 1 else 'times' }}" aria-label="Weekly random draw winner {{ win_count }} {{ 'time' if win_count == 1 else 'times' }}">👑 ×{{ win_count }}</span>{% endif %}</span></span>
             <span class="sessions-cell"><span class="round-scores">{% for score in entry.completed_scores %}<span>{{ score }}</span>{% endfor %}</span><strong class="sessions-count">{{ entry.score_count }}/5</strong></span>
             <strong class="total-score">{{ entry.total }}</strong>
           </li>
@@ -140,7 +140,7 @@
         {% if previous_standings %}
           <ol class="history-list">
             {% for entry in previous_standings %}
-              <li><span class="history-rank">{% if entry.user_id in previous_tied_user_ids %}T{{ previous_rank_by_user[entry.user_id] }}{% else %}{{ '%02d'|format(previous_rank_by_user[entry.user_id]) }}{% endif %}</span><span class="history-player">{{ entry.user.name }}{% set win_count = draw_wins.get(entry.user.email|lower, 0) %}{% if win_count %}<span class="draw-wins" title="Weekly random draw winner {{ win_count }} {{ 'time' if win_count == 1 else 'times' }}" aria-label="Weekly random draw winner {{ win_count }} {{ 'time' if win_count == 1 else 'times' }}">👑 ×{{ win_count }}</span>{% endif %}<small>{{ entry.score_count }} / 5 sets</small></span><strong>{{ entry.total }}</strong></li>
+              <li><span class="history-rank">{% if entry.user_id in previous_tied_user_ids %}T{{ previous_rank_by_user[entry.user_id] }}{% else %}{{ '%02d'|format(previous_rank_by_user[entry.user_id]) }}{% endif %}</span><span class="history-player">{{ entry.user.name if current_user.is_authenticated else entry.user.name|obfuscate_name }}{% set win_count = draw_wins.get(entry.user.email|lower, 0) %}{% if win_count %}<span class="draw-wins" title="Weekly random draw winner {{ win_count }} {{ 'time' if win_count == 1 else 'times' }}" aria-label="Weekly random draw winner {{ win_count }} {{ 'time' if win_count == 1 else 'times' }}">👑 ×{{ win_count }}</span>{% endif %}<small>{{ entry.score_count }} / 5 sets</small></span><strong>{{ entry.total }}</strong></li>
             {% endfor %}
           </ol>
         {% else %}
@@ -150,7 +150,7 @@
       <aside class="draw-result">
         <p class="eyebrow">RANDOM DRAW</p>
         {% if previous_draw and previous_draw.winner_name %}
-          <h3>{{ previous_draw.winner_name }}</h3>
+          <h3>{{ previous_draw.winner_name if current_user.is_authenticated else previous_draw.winner_name|obfuscate_name }}</h3>
           <p>{{ previous_draw.winner_total }} made putts · randomly selected from {{ previous_draw.eligible_count }} players who completed all five sets.</p>
         {% elif previous_draw %}
           <h3>No eligible winner</h3>

@@ -120,8 +120,8 @@ class WeeklyLeagueTests(unittest.TestCase):
             self.client.post('/scores', data={'score': score})
         self.client.post('/logout')
         page = self.client.get('/')
-        blair_row = page.data.index(b'class="player-name">Blair')
-        alex_row = page.data.index(b'class="player-name">Alex')
+        blair_row = page.data.index(b'class="player-name">B***')
+        alex_row = page.data.index(b'class="player-name">A***')
         self.assertLess(blair_row, alex_row)
         self.assertIn(b'5/5', page.data)
         self.assertIn(b'>40</strong>', page.data)
@@ -293,7 +293,7 @@ class WeeklyLeagueTests(unittest.TestCase):
         response = self.client.get('/privacy')
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'Google account ID, email address, and profile name', response.data)
-        self.assertIn(b'visible on the public leaderboard', response.data)
+        self.assertIn(b'first initial followed by asterisks to visitors who are not signed in', response.data)
         self.assertIn(b'persistent sign-in cookie', response.data)
         self.assertIn(b'local storage', response.data)
         self.assertIn(b'does not use analytics or advertising tracking', response.data)
@@ -452,6 +452,44 @@ class WeeklyLeagueTests(unittest.TestCase):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data.count(b'class="standings-row'), 8)
+
+    def test_signed_out_leaderboards_mask_names_and_signed_in_users_see_full_names(self):
+        week_key, week_start = current_week()
+        previous_week_start = week_start - timedelta(days=7)
+        previous_week_key = week_key_for(previous_week_start)
+        with self.app.app_context():
+            db.session.add_all([
+                WeeklyEntry(
+                    user_id=self.alex_id,
+                    week_key=week_key,
+                    week_start=week_start,
+                    score_1=15,
+                ),
+                WeeklyEntry(
+                    user_id=self.alex_id,
+                    week_key=previous_week_key,
+                    week_start=previous_week_start,
+                    score_1=18,
+                ),
+                WeeklyDraw(
+                    week_key=previous_week_key,
+                    winner_name='Alex',
+                    winner_email='alex@example.com',
+                    winner_total=90,
+                    eligible_count=2,
+                    drawn_at=datetime.now(timezone.utc),
+                ),
+            ])
+            db.session.commit()
+
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'A***', response.data)
+        self.assertNotIn(b'Alex', response.data)
+
+        self.sign_in(self.alex_id)
+        response = self.client.get('/')
+        self.assertIn(b'Alex', response.data)
 
     def test_signed_in_player_sees_rank_from_leaderboard_order(self):
         week_key, week_start = current_week()
@@ -897,7 +935,8 @@ class WeeklyLeagueTests(unittest.TestCase):
             self.assertEqual(random_choice.call_count, 1)
 
         self.assertIn(b'LAST WEEK', public_page.data)
-        self.assertIn(b'Alex', public_page.data)
+        self.assertIn(b'A***', public_page.data)
+        self.assertNotIn(b'Alex', public_page.data)
         self.assertNotIn(b'alex@example.com', public_page.data)
         with self.app.app_context():
             draw = WeeklyDraw.query.filter_by(week_key=previous_key).one()

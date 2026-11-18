@@ -6,6 +6,8 @@ A weekly putting competition with Google sign-in, up to five sessions per player
 
 On the sign-in panel, players can select **Keep me logged in for 30 days**. This uses Flask-Login's signed, HttpOnly remember cookie; it does not store credentials in browser storage. Leaving it unchecked keeps the sign-in limited to the browser session.
 
+Visitors who are not signed in see player names masked as a first initial followed by asterisks on the current and previous leaderboards, including the weekly draw winner. Signed-in users see full names.
+
 ### Run locally
 
 1. Create and activate a Python virtual environment.
