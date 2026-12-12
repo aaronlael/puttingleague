@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from email.utils import parsedate_to_datetime
 from unittest.mock import patch
 
 from medication_app import (
@@ -139,6 +140,36 @@ class MedicationTrackerTests(unittest.TestCase):
             'taken': 'yes',
             'dose_mg': '10',
         }).status_code, 302)
+
+    def test_google_sign_in_sets_30_day_remember_cookie(self):
+        profile = {
+            'sub': 'google-user-id',
+            'email': self.becca_email,
+            'email_verified': True,
+            'name': 'Becca',
+        }
+        with patch(
+            'medication_app.oauth.google.authorize_access_token',
+            return_value={'userinfo': profile},
+        ):
+            response = self.client.get('/auth/callback')
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            self.app.config['REMEMBER_COOKIE_DURATION'],
+            timedelta(days=30),
+        )
+        remember_cookie = next(
+            cookie for cookie in response.headers.getlist('Set-Cookie')
+            if cookie.startswith('remember_token=')
+        )
+        expires_value = remember_cookie.split('Expires=', 1)[1].split(';', 1)[0]
+        expires_at = parsedate_to_datetime(expires_value)
+        expected_expiry = datetime.now(timezone.utc) + timedelta(days=30)
+        self.assertLess(
+            abs((expires_at - expected_expiry).total_seconds()),
+            60,
+        )
 
     def test_reminders_wait_until_mountain_threshold_and_are_sent_once(self):
         before_threshold = datetime(2026, 12, 12, 14, 59, tzinfo=timezone.utc)

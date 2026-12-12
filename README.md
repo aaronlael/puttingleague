@@ -49,7 +49,7 @@ The standalone scheduler is `send_medication_reminders.py`. For PythonAnywhere, 
 
 The script loads the project's `.env` itself and evaluates thresholds in `America/Denver`, so the schedule follows daylight saving time. A reminder may arrive up to one scheduler interval after its threshold. Run the same command locally to check it manually; delivery occurs only after a threshold when that day's matching period has no entry.
 
-Access is allowlisted by Google email. `MEDICATION_ENTRY_EMAIL` identifies the one account allowed to save doses; `MEDICATION_HISTORY_EMAILS` is a comma-separated list allowed to view history and should include the entry account as well as read-only viewers. Add these values to the private Putting League environment file:
+Access is allowlisted by Google email. Successful Google sign-ins remain active for 30 days using Flask-Login's signed remember cookie. `MEDICATION_ENTRY_EMAIL` identifies the one account allowed to save doses; `MEDICATION_HISTORY_EMAILS` is a comma-separated list allowed to view history and should include the entry account as well as read-only viewers. Add these values to the private Putting League environment file:
 
 ```ini
 MEDICATION_ENTRY_EMAIL=beccasorgert@gmail.com

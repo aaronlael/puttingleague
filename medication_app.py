@@ -185,6 +185,7 @@ def create_app(test_config=None):
     app = Flask(__name__)
     app.config.update(
         SECRET_KEY=os.environ.get('MEDICATION_SECRET_KEY') or os.environ.get('SECRET_KEY'),
+        REMEMBER_COOKIE_DURATION=timedelta(days=30),
         SQLALCHEMY_DATABASE_URI=os.environ.get(
             'MEDICATION_DATABASE_URI',
             'sqlite:///' + os.path.join(os.path.abspath(os.path.dirname(__file__)), 'medication.db'),
@@ -368,7 +369,7 @@ def create_app(test_config=None):
         login_user(MedicationUser(
             email,
             profile.get('name') or email.split('@')[0],
-        ))
+        ), remember=True)
         return redirect(url_for('home'))
 
     @app.post('/logout')
