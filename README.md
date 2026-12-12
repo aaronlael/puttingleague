@@ -12,7 +12,7 @@ Visitors who are not signed in see player names masked as a first initial follow
 
 1. Create and activate a Python virtual environment.
 2. Install dependencies with `pip install -r requirements.txt`.
-3. Create a Google OAuth 2.0 Web application client. Add `http://localhost:5000/auth/callback` as an authorized redirect URI.
+3. Create a Google OAuth 2.0 Web application client. Add `http://localhost:5000/auth/callback` and `http://localhost:5001/auth/callback` as authorized redirect URIs.
 4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and a private `SECRET_KEY` environment variable.
 5. For local HTTP development, set `COOKIE_SECURE=false` in the environment (`$env:COOKIE_SECURE = 'false'` in PowerShell or `export COOKIE_SECURE=false` in Bash), then start the app with `python app.py` and visit `http://localhost:5000`. The default is `true`; keep it enabled for deployments served over HTTPS.
 
@@ -23,6 +23,45 @@ When the first request arrives after a week ends, the app records one random win
 ### Social Preview
 
 The public homepage includes Open Graph and Twitter Card metadata with a 1200 x 630 preview image. Its canonical page and image URLs use the active host and deployment path, including the `/puttingleague` mount. After deploying, share the homepage URL; if Facebook keeps showing an older preview, refresh its cached scrape with the Facebook Sharing Debugger.
+
+### Daily Medication Tracker
+
+The private medication tracker is a separate Flask app mounted at `/medication` on the existing PythonAnywhere host. It records a dose in mg, the selected morning/lunch/evening period, whether it was taken, and the server submission timestamp in UTC. An untaken dose is stored as `0 mg`. The daily page shows entries submitted on the current America/Denver calendar day; history groups all records into expandable Monday-to-Sunday weeks and displays timestamps in America/Denver.
+
+The app can send one gentle email reminder when no entry exists for a dosing period by its Mountain Time threshold: breakfast/morning at 8:00 AM, lunch at 1:00 PM, and bedtime/evening at 8:00 PM. An explicitly logged “not taken” entry counts as an entry and suppresses that period's reminder. The scheduler records successful sends to prevent duplicates; if email delivery fails, the task exits with an error and can retry on its next run. Notifications go to Aaron's email by default and identify the period, not the medication or dose.
+
+Email uses authenticated SMTP with STARTTLS. Add the sending mailbox and its provider-issued SMTP credentials to the private `.env`; do not use the Google OAuth client secret as an email password:
+
+```ini
+MEDICATION_REMINDER_EMAIL=aaron.j.lael@gmail.com
+MEDICATION_SMTP_HOST=smtp.example.com
+MEDICATION_SMTP_PORT=587
+MEDICATION_SMTP_USERNAME=your-sending-mailbox
+MEDICATION_SMTP_PASSWORD=your-provider-issued-smtp-password
+MEDICATION_SMTP_FROM=your-sending-mailbox
+```
+
+The standalone scheduler is `send_medication_reminders.py`. For PythonAnywhere, add a recurring scheduled task to run it every 15 minutes (or the shortest interval your account supports):
+
+```bash
+/usr/bin/python3.10 /home/yourusername/puttingleague/send_medication_reminders.py
+```
+
+The script loads the project's `.env` itself and evaluates thresholds in `America/Denver`, so the schedule follows daylight saving time. A reminder may arrive up to one scheduler interval after its threshold. Run the same command locally to check it manually; delivery occurs only after a threshold when that day's matching period has no entry.
+
+Access is allowlisted by Google email. `MEDICATION_ENTRY_EMAIL` identifies the one account allowed to save doses; `MEDICATION_HISTORY_EMAILS` is a comma-separated list allowed to view history and should include the entry account as well as read-only viewers. Add these values to the private Putting League environment file:
+
+```ini
+MEDICATION_ENTRY_EMAIL=beccasorgert@gmail.com
+MEDICATION_HISTORY_EMAILS=beccasorgert@gmail.com,aaron.j.lael@gmail.com
+MEDICATION_SECRET_KEY=<generate-a-private-random-secret>
+```
+
+Do not put medication data or credentials in source control. The app reuses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` but has its own session cookie and isolated `medication.db` SQLite file. Generate a distinct `MEDICATION_SECRET_KEY` privately with `python -c "import secrets; print(secrets.token_hex(32))"`; the existing `SECRET_KEY` is used only as a fallback.
+
+For local development, set `MEDICATION_ENTRY_EMAIL`, `MEDICATION_HISTORY_EMAILS`, and `MEDICATION_SECRET_KEY`, then run `flask --app medication_app run --port 5001`. Add `http://localhost:5001/auth/callback` as an authorized redirect URI. The tracker creates `medication.db` in the project directory on first run; back it up separately.
+
+For PythonAnywhere, add `https://yourusername.pythonanywhere.com/medication/auth/callback` as an authorized Google redirect URI. The existing WSGI adapter mounts the app without moving or changing BCSS or Putting League. Add a `/medication/static/` static-file mapping to `/home/yourusername/puttingleague/static/`, alongside the existing mappings. Set `MEDICATION_ENTRY_EMAIL`, `MEDICATION_HISTORY_EMAILS`, and `MEDICATION_SECRET_KEY` in the private environment file loaded before importing `wsgi`. The data file is `/home/yourusername/puttingleague/medication.db`; back it up separately.
 
 ### Merge Into Existing BCSS on PythonAnywhere
 
@@ -60,9 +99,9 @@ Keep the deployed BCSS files in `/home/yourusername/mysite` as they are, includi
     ```
 
     The app creates its tables in this database when it starts. Back up the SQLite `database.db`, then preview the migration from the project directory with `python3.10 migrate_sqlite_to_mysql.py`. If the counts are correct and the MySQL app tables are empty, pause score submissions and run `python3.10 migrate_sqlite_to_mysql.py --apply`. The script preserves IDs, copies in foreign-key order, and never modifies the SQLite source. It refuses to copy into non-empty MySQL app tables.
-4. Leave the existing `/static/` mapping pointed at `/home/yourusername/mysite/static/`. Add `/puttingleague/static/` mapped to `/home/yourusername/puttingleague/static/`.
-5. In Google Cloud Console, add `https://yourusername.pythonanywhere.com/puttingleague/auth/callback` as an authorized redirect URI. Keep BCSS's domain and other OAuth settings unchanged.
-6. After checking the environment variables and WSGI paths, reload the existing web app. Confirm BCSS still opens at `/` and Putting League opens at `/puttingleague`; check the PythonAnywhere error log if startup fails.
+4. Leave the existing `/static/` mapping pointed at `/home/yourusername/mysite/static/`. Add `/puttingleague/static/` mapped at `/home/yourusername/puttingleague/static/` and `/medication/static/` mapped to the same project `static/` directory.
+5. In Google Cloud Console, add `https://yourusername.pythonanywhere.com/puttingleague/auth/callback` and `https://yourusername.pythonanywhere.com/medication/auth/callback` as authorized redirect URIs. Keep BCSS's domain and other OAuth settings unchanged.
+6. After checking the environment variables and WSGI paths, reload the existing web app. Confirm BCSS still opens at `/`, Putting League at `/puttingleague`, and Medication Tracker at `/medication`; check the PythonAnywhere error log if startup fails.
 
 Putting League creates `database.db` inside `/home/yourusername/puttingleague`; back it up separately. BCSS continues using its existing MySQL database and scheduled-task setup.
 

@@ -6,3 +6,4 @@ venv
 .venv/
 .env
 database.db
+medication.db

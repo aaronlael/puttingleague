@@ -1,0 +1,10 @@
+{% extends "medication/layout.html" %}
+{% block title %}Sign in | Medication Tracker{% endblock %}
+{% block content %}
+  <section class="panel login-panel">
+    <p class="eyebrow">Private medication log</p>
+    <h1>Medication Tracker</h1>
+    <p class="intro">Sign in with an authorized Google account to continue. Only approved accounts can access this tracker.</p>
+    <a class="sign-in-button" href="{{ url_for('google_login') }}">Continue with Google</a>
+  </section>
+{% endblock %}

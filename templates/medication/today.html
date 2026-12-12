@@ -1,0 +1,60 @@
+{% extends "medication/layout.html" %}
+{% block title %}Today | Medication Tracker{% endblock %}
+{% block content %}
+  <section class="panel">
+    <p class="eyebrow">Daily log</p>
+    <h1>Record a dose</h1>
+    <p class="intro">Enter the amount in mg and when it was due. Unchecked means not taken and is saved as 0 mg.</p>
+    <form method="post" action="{{ url_for('submit_entry') }}" class="entry-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="dosing_time">Dosing time</label>
+      <select id="dosing_time" name="dosing_time" required>
+        {% for dosing_time in dosing_times %}
+          <option value="{{ dosing_time }}">{{ dosing_time|capitalize }}</option>
+        {% endfor %}
+      </select>
+
+      <label class="taken-toggle">
+        <input id="taken" name="taken" type="checkbox" value="yes" checked>
+        Medication was taken
+      </label>
+
+      <label for="dose_mg">Dosage (mg)</label>
+      <input id="dose_mg" name="dose_mg" type="number" min="0.001" max="999999999.999"
+             step="0.001" inputmode="decimal" required>
+      <button class="primary-button" type="submit">Save dose</button>
+    </form>
+  </section>
+
+  <section class="today-list">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">America/Denver</p>
+        <h2>Today's entries</h2>
+      </div>
+      <span class="entry-count">{{ entries|length }} logged</span>
+    </div>
+    {% if entries %}
+      <div class="entry-list">
+        {% for entry in entries %}
+          <article class="entry-card">
+            <div class="entry-main">
+              <span class="time-chip">{{ entry.dosing_time|capitalize }}</span>
+              <strong>{{ entry.dose_mg }} mg</strong>
+            </div>
+            <div class="entry-meta">
+              <span class="{{ 'taken' if entry.taken else 'missed' }}">
+                {{ 'Taken' if entry.taken else 'Not taken' }}
+              </span>
+              <time datetime="{{ entry.submitted_at|utc_iso }}">
+                Submitted {{ entry.submitted_at|local_submission_time }}
+              </time>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No doses have been logged today.</p>
+    {% endif %}
+  </section>
+{% endblock %}

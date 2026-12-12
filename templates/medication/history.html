@@ -1,0 +1,41 @@
+{% extends "medication/layout.html" %}
+{% block title %}History | Medication Tracker{% endblock %}
+{% block content %}
+  <section class="history-heading">
+    <p class="eyebrow">Medication log</p>
+    <h1>History by week</h1>
+    <p class="intro">Submission times are shown in America/Denver.</p>
+  </section>
+  {% if weeks %}
+    <div class="week-list">
+      {% for week in weeks %}
+        <details class="week-accordion" {% if loop.first %}open{% endif %}>
+          <summary>
+            <span>{{ week.label }}</span>
+            <span class="entry-count">{{ week.entries|length }} {{ 'entry' if week.entries|length == 1 else 'entries' }}</span>
+          </summary>
+          <div class="entry-list">
+            {% for entry in week.entries %}
+              <article class="entry-card">
+                <div class="entry-main">
+                  <span class="time-chip">{{ entry.dosing_time|capitalize }}</span>
+                  <strong>{{ entry.dose_mg }} mg</strong>
+                </div>
+                <div class="entry-meta">
+                  <span class="{{ 'taken' if entry.taken else 'missed' }}">
+                    {{ 'Taken' if entry.taken else 'Not taken' }}
+                  </span>
+                  <time datetime="{{ entry.submitted_at|utc_iso }}">
+                    {{ entry.submitted_at|local_submission_time }}
+                  </time>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </details>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty-state">No medication entries yet.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Private medication tracking">
+  <title>{% block title %}Medication Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='medication.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}">Medication Tracker</a>
+    <nav aria-label="Main navigation">
+      {% if current_user.is_authenticated %}
+        {% if can_enter_doses %}<a href="{{ url_for('home') }}">Today</a>{% endif %}
+        {% if can_view_history %}<a href="{{ url_for('history') }}">History</a>{% endif %}
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Sign out</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('login_page') }}">Sign in</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="page-shell">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="flash-stack" role="status">
+          {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{{ url_for('static', filename='medication.js') }}" defer></script>
+</body>
+</html>

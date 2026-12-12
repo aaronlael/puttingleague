@@ -1,0 +1,115 @@
+:root {
+  color-scheme: light;
+  --ink: #26332e;
+  --muted: #6c7b73;
+  --line: #e2e9e4;
+  --surface: #ffffff;
+  --canvas: #f3f7f4;
+  --green: #23734d;
+  --green-dark: #185b3b;
+  --red: #a63d42;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.site-header {
+  min-height: 68px;
+  padding: 0 max(5vw, 20px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+nav, nav form { display: flex; align-items: center; gap: 18px; }
+nav a, nav button { color: var(--green-dark); font: inherit; font-weight: 650; }
+nav a { text-decoration: none; }
+nav button { padding: 0; border: 0; background: none; cursor: pointer; }
+.page-shell { width: min(760px, 92vw); margin: 42px auto 72px; }
+.panel, .entry-card, .week-accordion {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 26px rgb(34 65 48 / 5%);
+}
+.panel { padding: clamp(22px, 5vw, 38px); }
+.eyebrow { margin: 0 0 7px; color: var(--green); font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 8px; font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.15; }
+h2 { margin: 0; font-size: 1.45rem; }
+.intro { margin-bottom: 24px; color: var(--muted); }
+.entry-form { display: grid; gap: 11px; }
+.entry-form > label:not(.taken-toggle) { margin-top: 7px; font-weight: 700; }
+select, input[type="number"] {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #cbd8cf;
+  border-radius: 9px;
+  font: inherit;
+}
+.taken-toggle { display: flex; align-items: center; gap: 10px; margin: 10px 0 3px; font-weight: 650; }
+.taken-toggle input { width: 20px; height: 20px; accent-color: var(--green); }
+.primary-button {
+  min-height: 50px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 9px;
+  color: white;
+  background: var(--green);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.primary-button:hover { background: var(--green-dark); }
+.sign-in-button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: 0 20px; border-radius: 9px; color: white; background: var(--green); font-weight: 750; text-decoration: none; }
+.sign-in-button:hover { background: var(--green-dark); }
+.today-list { margin-top: 38px; }
+.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.entry-count { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.entry-list { display: grid; gap: 10px; }
+.entry-card { padding: 16px 18px; }
+.entry-main, .entry-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.entry-main strong { font-size: 1.1rem; }
+.entry-meta { margin-top: 8px; color: var(--muted); font-size: .85rem; }
+.time-chip { padding: 4px 10px; border-radius: 20px; color: var(--green-dark); background: #e9f4ed; font-size: .83rem; font-weight: 750; }
+.taken, .missed { font-weight: 750; }
+.taken { color: var(--green); }
+.missed { color: var(--red); }
+.empty-state { padding: 20px; color: var(--muted); background: var(--surface); border: 1px dashed #cbd8cf; border-radius: 12px; text-align: center; }
+.history-heading { margin-bottom: 24px; }
+.history-heading .intro { margin-bottom: 0; }
+.week-list { display: grid; gap: 12px; }
+.week-accordion { overflow: hidden; }
+.week-accordion summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; font-weight: 750; cursor: pointer; list-style: none; }
+.week-accordion summary::-webkit-details-marker { display: none; }
+.week-accordion summary::after { content: "+"; color: var(--green); font-size: 1.3rem; }
+.week-accordion[open] summary::after { content: "-"; }
+.week-accordion .entry-list { padding: 0 12px 12px; }
+.flash-stack { margin-bottom: 18px; padding: 1px 16px; color: var(--green-dark); background: #e7f4eb; border-radius: 9px; }
+.flash-stack p { margin: 10px 0; }
+
+@media (max-width: 520px) {
+  .site-header { padding: 0 4vw; }
+  nav, nav form { gap: 12px; }
+  .page-shell { margin-top: 24px; }
+  .entry-meta { align-items: flex-start; flex-direction: column; gap: 4px; }
+}
