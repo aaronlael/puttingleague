@@ -83,9 +83,18 @@ def utc_timestamp(value):
     return value.astimezone(timezone.utc)
 
 
-def local_week_start(submitted_at):
-    local_date = utc_timestamp(submitted_at).astimezone(MOUNTAIN_TIME).date()
-    return local_date - timedelta(days=local_date.weekday())
+def local_day(submitted_at):
+    return utc_timestamp(submitted_at).astimezone(MOUNTAIN_TIME).date()
+
+
+def local_day_bounds(local_date):
+    day_start = datetime.combine(local_date, time.min, tzinfo=MOUNTAIN_TIME)
+    next_day_start = datetime.combine(
+        local_date + timedelta(days=1),
+        time.min,
+        tzinfo=MOUNTAIN_TIME,
+    )
+    return day_start.astimezone(timezone.utc), next_day_start.astimezone(timezone.utc)
 
 
 def send_reminder_email(app, dosing_time):
@@ -252,16 +261,12 @@ def create_app(test_config=None):
                 return redirect(url_for('history'))
             abort(403)
 
-        now_local = datetime.now(timezone.utc).astimezone(MOUNTAIN_TIME)
-        day_start = datetime.combine(now_local.date(), time.min, tzinfo=MOUNTAIN_TIME)
-        next_day_start = datetime.combine(
-            now_local.date() + timedelta(days=1),
-            time.min,
-            tzinfo=MOUNTAIN_TIME,
+        day_start, next_day_start = local_day_bounds(
+            datetime.now(timezone.utc).astimezone(MOUNTAIN_TIME).date()
         )
         entries = MedicationEntry.query.filter(
-            MedicationEntry.submitted_at >= day_start.astimezone(timezone.utc),
-            MedicationEntry.submitted_at < next_day_start.astimezone(timezone.utc),
+            MedicationEntry.submitted_at >= day_start,
+            MedicationEntry.submitted_at < next_day_start,
         ).order_by(MedicationEntry.submitted_at.desc()).all()
         return render_template(
             'medication/today.html',
@@ -278,6 +283,21 @@ def create_app(test_config=None):
         dosing_time = request.form.get('dosing_time', '')
         if dosing_time not in DOSING_TIMES:
             flash('Choose morning, lunch, or evening.')
+            return redirect(url_for('home'))
+
+        submitted_at = datetime.now(timezone.utc)
+        day_start, next_day_start = local_day_bounds(
+            submitted_at.astimezone(MOUNTAIN_TIME).date()
+        )
+        existing_entry = MedicationEntry.query.filter(
+            MedicationEntry.dosing_time == dosing_time,
+            MedicationEntry.submitted_at >= day_start,
+            MedicationEntry.submitted_at < next_day_start,
+        ).first()
+        if existing_entry:
+            flash(
+                f'An entry for {dosing_time} has already been saved today.'
+            )
             return redirect(url_for('home'))
 
         taken_value = request.form.get('taken')
@@ -311,11 +331,27 @@ def create_app(test_config=None):
             dose_mg=dose_mg,
             dosing_time=dosing_time,
             taken=taken,
-            submitted_at=datetime.now(timezone.utc),
+            submitted_at=submitted_at,
         ))
         db.session.commit()
         flash('Medication entry saved.')
         return redirect(url_for('home'))
+
+    @app.post('/entries/<int:entry_id>/delete')
+    @login_required
+    def delete_entry(entry_id):
+        if not can_enter_doses(current_user, app):
+            abort(403)
+
+        entry = db.session.get(MedicationEntry, entry_id)
+        if entry is None:
+            abort(404)
+
+        db.session.delete(entry)
+        db.session.commit()
+        flash('Medication entry deleted.')
+        destination = request.form.get('return_to')
+        return redirect(url_for('history' if destination == 'history' else 'home'))
 
     @app.get('/history')
     @login_required
@@ -326,20 +362,24 @@ def create_app(test_config=None):
         entries = MedicationEntry.query.order_by(MedicationEntry.submitted_at.desc()).all()
         grouped = {}
         for entry in entries:
-            week_start = local_week_start(entry.submitted_at)
-            grouped.setdefault(week_start, []).append(entry)
+            day = local_day(entry.submitted_at)
+            grouped.setdefault(day, []).append(entry)
 
-        weeks = []
-        for week_start in sorted(grouped, reverse=True):
-            week_end = week_start + timedelta(days=6)
-            weeks.append({
-                'label': (
-                    f'{week_start.strftime("%b")} {week_start.day} - '
-                    f'{week_end.strftime("%b")} {week_end.day}, {week_end.year}'
+        days = []
+        for day in sorted(grouped, reverse=True):
+            day_entries = grouped[day]
+            days.append({
+                'label': day.strftime('%A, %B %d, %Y'),
+                'entries': day_entries,
+                'logged_times': len({
+                    entry.dosing_time for entry in day_entries
+                }),
+                'total_dose_mg': sum(
+                    (entry.dose_mg for entry in day_entries),
+                    Decimal('0'),
                 ),
-                'entries': grouped[week_start],
             })
-        return render_template('medication/history.html', weeks=weeks)
+        return render_template('medication/history.html', days=days)
 
     @app.get('/auth/google')
     def google_login():

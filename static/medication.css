@@ -42,7 +42,7 @@ nav a, nav button { color: var(--green-dark); font: inherit; font-weight: 650; }
 nav a { text-decoration: none; }
 nav button { padding: 0; border: 0; background: none; cursor: pointer; }
 .page-shell { width: min(760px, 92vw); margin: 42px auto 72px; }
-.panel, .entry-card, .week-accordion {
+.panel, .entry-card, .day-accordion {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -97,13 +97,17 @@ select, input[type="number"] {
 .empty-state { padding: 20px; color: var(--muted); background: var(--surface); border: 1px dashed #cbd8cf; border-radius: 12px; text-align: center; }
 .history-heading { margin-bottom: 24px; }
 .history-heading .intro { margin-bottom: 0; }
-.week-list { display: grid; gap: 12px; }
-.week-accordion { overflow: hidden; }
-.week-accordion summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; font-weight: 750; cursor: pointer; list-style: none; }
-.week-accordion summary::-webkit-details-marker { display: none; }
-.week-accordion summary::after { content: "+"; color: var(--green); font-size: 1.3rem; }
-.week-accordion[open] summary::after { content: "-"; }
-.week-accordion .entry-list { padding: 0 12px 12px; }
+.day-list { display: grid; gap: 12px; }
+.day-accordion { overflow: hidden; }
+.day-accordion summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; font-weight: 750; cursor: pointer; list-style: none; }
+.day-accordion summary::-webkit-details-marker { display: none; }
+.day-accordion summary::after { content: "+"; color: var(--green); font-size: 1.3rem; }
+.day-accordion[open] summary::after { content: "-"; }
+.day-accordion .entry-list { padding: 0 12px 12px; }
+.day-summary { display: block; margin-top: 3px; color: var(--muted); font-size: .82rem; font-weight: 500; }
+.delete-form { display: flex; justify-content: flex-end; margin-top: 12px; }
+.delete-button { padding: 5px 9px; border: 1px solid #e4b7b9; border-radius: 7px; color: var(--red); background: #fff8f8; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.delete-button:hover { background: #fdeaea; }
 .flash-stack { margin-bottom: 18px; padding: 1px 16px; color: var(--green-dark); background: #e7f4eb; border-radius: 9px; }
 .flash-stack p { margin: 10px 0; }
 

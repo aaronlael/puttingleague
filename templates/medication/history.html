@@ -3,19 +3,23 @@
 {% block content %}
   <section class="history-heading">
     <p class="eyebrow">Medication log</p>
-    <h1>History by week</h1>
+    <h1>History by day</h1>
     <p class="intro">Submission times are shown in America/Denver.</p>
   </section>
-  {% if weeks %}
-    <div class="week-list">
-      {% for week in weeks %}
-        <details class="week-accordion" {% if loop.first %}open{% endif %}>
+  {% if days %}
+    <div class="day-list">
+      {% for day in days %}
+        <details class="day-accordion" {% if loop.first %}open{% endif %}>
           <summary>
-            <span>{{ week.label }}</span>
-            <span class="entry-count">{{ week.entries|length }} {{ 'entry' if week.entries|length == 1 else 'entries' }}</span>
+            <span>
+              <strong>{{ day.label }}</strong>
+              <span class="day-summary">
+                {{ day.logged_times }} of 3 times logged · {{ day.total_dose_mg }} mg total
+              </span>
+            </span>
           </summary>
           <div class="entry-list">
-            {% for entry in week.entries %}
+            {% for entry in day.entries %}
               <article class="entry-card">
                 <div class="entry-main">
                   <span class="time-chip">{{ entry.dosing_time|capitalize }}</span>
@@ -29,6 +33,13 @@
                     {{ entry.submitted_at|local_submission_time }}
                   </time>
                 </div>
+                {% if can_enter_doses %}
+                  <form method="post" action="{{ url_for('delete_entry', entry_id=entry.id) }}" class="delete-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="return_to" value="history">
+                    <button type="submit" class="delete-button">Delete entry</button>
+                  </form>
+                {% endif %}
               </article>
             {% endfor %}
           </div>

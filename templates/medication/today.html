@@ -50,6 +50,11 @@
                 Submitted {{ entry.submitted_at|local_submission_time }}
               </time>
             </div>
+            <form method="post" action="{{ url_for('delete_entry', entry_id=entry.id) }}" class="delete-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="return_to" value="today">
+              <button type="submit" class="delete-button">Delete entry</button>
+            </form>
           </article>
         {% endfor %}
       </div>

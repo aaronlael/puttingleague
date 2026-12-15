@@ -94,7 +94,7 @@ class MedicationTrackerTests(unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(MedicationEntry.query.count(), 0)
 
-    def test_history_is_weekly_and_contains_entries_from_different_weeks(self):
+    def test_history_is_grouped_by_day_with_daily_totals(self):
         with self.app.app_context():
             now = datetime.now(timezone.utc)
             db.session.add_all([
@@ -110,6 +110,12 @@ class MedicationTrackerTests(unittest.TestCase):
                     taken=False,
                     submitted_at=now - timedelta(days=14),
                 ),
+                MedicationEntry(
+                    dose_mg=Decimal('3.500'),
+                    dosing_time='morning',
+                    taken=True,
+                    submitted_at=now,
+                ),
             ])
             db.session.commit()
 
@@ -117,9 +123,78 @@ class MedicationTrackerTests(unittest.TestCase):
             self.sign_in(email)
             response = self.client.get('/history')
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.data.count(b'<details class="week-accordion"'), 2)
+            self.assertEqual(response.data.count(b'<details class="day-accordion"'), 2)
             self.assertIn(b'12.000 mg', response.data)
             self.assertIn(b'Not taken', response.data)
+            self.assertIn(b'2 of 3 times logged', response.data)
+            self.assertIn(b'15.500 mg total', response.data)
+
+    def test_duplicate_dosing_time_for_same_mountain_day_is_rejected(self):
+        self.sign_in(self.becca_email)
+        response = self.client.post('/entries', data={
+            'dosing_time': 'morning',
+            'taken': 'yes',
+            'dose_mg': '10',
+        })
+        self.assertEqual(response.status_code, 302)
+
+        response = self.client.post('/entries', data={
+            'dosing_time': 'morning',
+            'taken': 'yes',
+            'dose_mg': '20',
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'An entry for morning has already been saved today.', response.data)
+
+        with self.app.app_context():
+            self.assertEqual(MedicationEntry.query.count(), 1)
+            entry = MedicationEntry.query.one()
+            self.assertEqual(entry.dose_mg, Decimal('10.000'))
+
+    def test_entry_account_can_delete_entry_from_history(self):
+        self.sign_in(self.becca_email)
+        with self.app.app_context():
+            entry = MedicationEntry(
+                dose_mg=Decimal('10.000'),
+                dosing_time='morning',
+                taken=True,
+                submitted_at=datetime.now(timezone.utc),
+            )
+            db.session.add(entry)
+            db.session.commit()
+            entry_id = entry.id
+
+        response = self.client.post(
+            f'/entries/{entry_id}/delete',
+            data={'return_to': 'history'},
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Medication entry deleted.', response.data)
+        self.assertIn(b'No medication entries yet.', response.data)
+
+        with self.app.app_context():
+            self.assertIsNone(db.session.get(MedicationEntry, entry_id))
+
+    def test_history_only_user_cannot_delete_entry(self):
+        self.sign_in(self.aaron_email)
+        with self.app.app_context():
+            entry = MedicationEntry(
+                dose_mg=Decimal('10.000'),
+                dosing_time='morning',
+                taken=True,
+                submitted_at=datetime.now(timezone.utc),
+            )
+            db.session.add(entry)
+            db.session.commit()
+            entry_id = entry.id
+
+        self.assertEqual(
+            self.client.post(f'/entries/{entry_id}/delete').status_code,
+            403,
+        )
+        with self.app.app_context():
+            self.assertIsNotNone(db.session.get(MedicationEntry, entry_id))
 
     def test_history_only_user_cannot_open_or_post_to_entry_page(self):
         self.sign_in(self.aaron_email)
