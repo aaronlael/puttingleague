@@ -283,7 +283,7 @@ class WeeklyLeagueTests(unittest.TestCase):
         self.assertIn(b'PUTTS EACH', response.data)
         self.assertIn(b'TOTAL PUTTS', response.data)
         self.assertIn(b'Mountain Time', response.data)
-        self.assertIn(b'aria-label="About the Putting League"', response.data)
+        self.assertIn(b'aria-label="About frolf.us"', response.data)
         self.assertIn(b'free virtual putting league', response.data)
         self.assertIn(b'Salt Lake Valley', response.data)
         self.assertIn(b'five sets of 20 putts, or 100 reps total', response.data)
@@ -300,13 +300,13 @@ class WeeklyLeagueTests(unittest.TestCase):
         self.assertIn(b'mailto:aaron.j.lael@gmail.com', response.data)
         self.assertIn(b'href="/privacy"', self.client.get('/').data)
 
-    def test_homepage_declares_putting_league_favicon(self):
+    def test_homepage_declares_frolf_us_favicon(self):
         with self.client.get('/') as response:
             self.assertIn(
-                b'rel="icon" type="image/svg+xml" href="/static/ico/putting-league.svg"',
+                b'rel="icon" type="image/svg+xml" href="/static/ico/frolf-us.svg"',
                 response.data,
             )
-        with self.client.get('/static/ico/putting-league.svg') as icon_response:
+        with self.client.get('/static/ico/frolf-us.svg') as icon_response:
             self.assertEqual(icon_response.status_code, 200)
             self.assertIn(b'<svg', icon_response.data)
 
@@ -314,7 +314,9 @@ class WeeklyLeagueTests(unittest.TestCase):
         response = self.client.get('/', base_url='https://league.example.test')
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'<meta property="og:type" content="website">', response.data)
-        self.assertIn(b'<meta property="og:title" content="Make Every Putt Count | Putting League">', response.data)
+        self.assertIn(b'<meta property="og:site_name" content="frolf.us">', response.data)
+        self.assertIn(b'<meta property="og:title" content="Make Every Putt Count | frolf.us">', response.data)
+        self.assertIn(b'<meta name="twitter:title" content="Make Every Putt Count | frolf.us">', response.data)
         self.assertIn(
             b'<meta property="og:description" content="A free weekly putting challenge for frolfers in the Salt Lake Valley.',
             response.data,

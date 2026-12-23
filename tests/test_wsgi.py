@@ -29,7 +29,7 @@ class WSGIMountTests(unittest.TestCase):
     def test_putting_league_is_served_at_domain_root(self):
         response = self.client.get('/', base_url='https://league.example.test')
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Putting League', response.data)
+        self.assertIn(b'frolf.us', response.data)
 
     def test_bcss_is_mounted_at_bcss_prefix(self):
         response = self.client.get('/bcss/')

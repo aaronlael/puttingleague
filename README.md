@@ -22,7 +22,7 @@ When the first request arrives after a week ends, the app records one random win
 
 ### Social Preview
 
-The public homepage includes Open Graph and Twitter Card metadata with a 1200 x 630 preview image. Its canonical page and image URLs use the active host and deployment path; in the shared PythonAnywhere deployment, Putting League is served at `/`. After deploying, share the homepage URL; if Facebook keeps showing an older preview, refresh its cached scrape with the Facebook Sharing Debugger.
+The frolf.us homepage includes Open Graph and Twitter Card metadata with a 1200 x 630 preview image. Its canonical page and image URLs use the active host and deployment path; in the shared PythonAnywhere deployment, Putting League is served at `/`. After deploying, share the homepage URL; if Facebook keeps showing an older preview, refresh its cached scrape with the Facebook Sharing Debugger.
 
 ### Daily Medication Tracker
 

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{% block description %}Weekly putting league standings and score submission.{% endblock %}">
   {% block social_metadata %}{% endblock %}
-  <title>{% block title %}Putting League{% endblock %} | Putting League</title>
-  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='ico/putting-league.svg') }}">
+  <title>{% block title %}frolf.us{% endblock %} | frolf.us</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='ico/frolf-us.svg') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:ital,wght@0,500;0,600;0,700;1,600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="wordmark" href="{{ url_for('home') }}"><span class="wordmark-mark">P</span> Putting League</a>
+    <a class="wordmark" href="{{ url_for('home') }}"><span class="wordmark-mark">f</span> frolf.us</a>
     <div class="header-account">
       {% if current_user.is_authenticated %}
         <span class="account-name">{{ current_user.name }}</span>
@@ -40,7 +40,7 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="site-footer">
-    <span>PUTTING LEAGUE</span>
+    <span>FROLF.US</span>
     <span>One weekly task. Five sets of 20 putts.</span>
     <span class="privacy-notice">We use sign-in cookies and Google sign-in; no analytics or ad tracking. <a href="{{ url_for('privacy') }}">Privacy details</a></span>
   </footer>
