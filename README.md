@@ -22,7 +22,7 @@ When the first request arrives after a week ends, the app records one random win
 
 ### Social Preview
 
-The public homepage includes Open Graph and Twitter Card metadata with a 1200 x 630 preview image. Its canonical page and image URLs use the active host and deployment path, including the `/puttingleague` mount. After deploying, share the homepage URL; if Facebook keeps showing an older preview, refresh its cached scrape with the Facebook Sharing Debugger.
+The public homepage includes Open Graph and Twitter Card metadata with a 1200 x 630 preview image. Its canonical page and image URLs use the active host and deployment path; in the shared PythonAnywhere deployment, Putting League is served at `/`. After deploying, share the homepage URL; if Facebook keeps showing an older preview, refresh its cached scrape with the Facebook Sharing Debugger.
 
 ### Daily Medication Tracker
 
@@ -61,11 +61,11 @@ Do not put medication data or credentials in source control. The app reuses `GOO
 
 For local development, set `MEDICATION_ENTRY_EMAIL`, `MEDICATION_HISTORY_EMAILS`, and `MEDICATION_SECRET_KEY`, then run `flask --app medication_app run --port 5001`. Add `http://localhost:5001/auth/callback` as an authorized redirect URI. The tracker creates `medication.db` in the project directory on first run; back it up separately.
 
-For PythonAnywhere, add `https://yourusername.pythonanywhere.com/medication/auth/callback` as an authorized Google redirect URI. The existing WSGI adapter mounts the app without moving or changing BCSS or Putting League. Add a `/medication/static/` static-file mapping to `/home/yourusername/puttingleague/static/`, alongside the existing mappings. Set `MEDICATION_ENTRY_EMAIL`, `MEDICATION_HISTORY_EMAILS`, and `MEDICATION_SECRET_KEY` in the private environment file loaded before importing `wsgi`. The data file is `/home/yourusername/puttingleague/medication.db`; back it up separately.
+For PythonAnywhere, add `https://your-domain/medication/auth/callback` as an authorized Google redirect URI. The WSGI adapter serves Putting League at `/`, BCSS at `/bcss`, and this tracker at `/medication`. Add a `/medication/static/` static-file mapping to `/home/yourusername/puttingleague/static/`, alongside the Putting League and BCSS mappings. Set `MEDICATION_ENTRY_EMAIL`, `MEDICATION_HISTORY_EMAILS`, and `MEDICATION_SECRET_KEY` in the private environment file loaded before importing `wsgi`. The data file is `/home/yourusername/puttingleague/medication.db`; back it up separately.
 
 ### Merge Into Existing BCSS on PythonAnywhere
 
-Keep the deployed BCSS files in `/home/yourusername/mysite` as they are, including its lowercase `static/` and `templates/` directories. Put this repository beside it, for example in `/home/yourusername/puttingleague`. The existing PythonAnywhere web app and domain stay in use: BCSS remains at `/`, and Putting League is mounted at `/puttingleague`.
+Keep the deployed BCSS files in `/home/yourusername/mysite` as they are, including its lowercase `static/` and `templates/` directories. Put this repository beside it, for example in `/home/yourusername/puttingleague`. The existing PythonAnywhere web app and domain stay in use: Putting League is served at `/`, BCSS at `/bcss`, and Medication Tracker at `/medication`.
 
 1. Back up the current BCSS WSGI file and code. In a Bash console, run `cd /home/yourusername` followed by `git clone <repository-url> puttingleague`. This checks out the Putting League repository into `/home/yourusername/puttingleague`; leave `mysite` and the separate BCSS repository untouched. Set `BCSS_HOME` to `/home/yourusername/mysite` so the adapter loads BCSS from its existing directory.
 2. This web app uses Python 3.10 with no virtualenv. After pulling updates, install requirements into the same user environment with `cd /home/yourusername/puttingleague` followed by `python3.10 -m pip install --user -r requirements.txt`. These packages are shared with BCSS, so review package changes before upgrading anything already in use.
@@ -99,9 +99,9 @@ Keep the deployed BCSS files in `/home/yourusername/mysite` as they are, includi
     ```
 
     The app creates its tables in this database when it starts. Back up the SQLite `database.db`, then preview the migration from the project directory with `python3.10 migrate_sqlite_to_mysql.py`. If the counts are correct and the MySQL app tables are empty, pause score submissions and run `python3.10 migrate_sqlite_to_mysql.py --apply`. The script preserves IDs, copies in foreign-key order, and never modifies the SQLite source. It refuses to copy into non-empty MySQL app tables.
-4. Leave the existing `/static/` mapping pointed at `/home/yourusername/mysite/static/`. Add `/puttingleague/static/` mapped at `/home/yourusername/puttingleague/static/` and `/medication/static/` mapped to the same project `static/` directory.
-5. In Google Cloud Console, add `https://yourusername.pythonanywhere.com/puttingleague/auth/callback` and `https://yourusername.pythonanywhere.com/medication/auth/callback` as authorized redirect URIs. Keep BCSS's domain and other OAuth settings unchanged.
-6. After checking the environment variables and WSGI paths, reload the existing web app. Confirm BCSS still opens at `/`, Putting League at `/puttingleague`, and Medication Tracker at `/medication`; check the PythonAnywhere error log if startup fails.
+4. Map `/static/` to `/home/yourusername/puttingleague/static/`, `/bcss/static/` to `/home/yourusername/mysite/static/`, and `/medication/static/` to `/home/yourusername/puttingleague/static/`.
+5. In Google Cloud Console, add `https://your-domain/auth/callback` and `https://your-domain/medication/auth/callback` as authorized redirect URIs. BCSS uses Basic Auth and does not need an OAuth callback.
+6. After checking the environment variables and WSGI paths, reload the existing web app. Confirm Putting League opens at `/`, BCSS at `/bcss`, and Medication Tracker at `/medication`; check the PythonAnywhere error log if startup fails.
 
 Putting League creates `database.db` inside `/home/yourusername/puttingleague`; back it up separately. BCSS continues using its existing MySQL database and scheduled-task setup.
 
